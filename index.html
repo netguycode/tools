@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Tools | netguycode</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #0d1117;
+      color: #c9d1d9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    }
+    .github-card {
+      background-color: #161b22;
+      border: 1px solid #30363d;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .github-card:hover {
+      border-color: #58a6ff;
+      transform: translateY(-2px);
+    }
+    .github-input {
+      background-color: #0d1117;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+    }
+    .github-input:focus {
+      outline: none;
+      border-color: #58a6ff;
+      box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.25);
+    }
+    .btn-primary {
+      background-color: #238636;
+      color: #ffffff;
+      border: 1px solid rgba(240, 246, 252, 0.1);
+    }
+    .btn-primary:hover {
+      background-color: #2ea043;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-[#30363d] bg-[#161b22]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-[#0d1117] border border-[#30363d] rounded-lg">
+          <svg class="w-6 h-6 text-[#58a6ff]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-[#f0f6fc] tracking-tight">netguycode / tools</h1>
+          <p class="text-sm text-[#8b949e]">A collection of browser-based utilities for GitHub</p>
+        </div>
+      </div>
+      <a href="https://github.com/netguycode/tools" target="_blank" rel="noopener noreferrer"
+         class="inline-flex items-center gap-2 text-sm text-[#c9d1d9] hover:text-[#58a6ff] bg-[#0d1117] border border-[#30363d] hover:border-[#8b949e] px-3 py-1.5 rounded-md transition-colors self-start sm:self-auto">
+        <svg class="w-4 h-4 fill-current" viewBox="0 0 16 16">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+        </svg>
+        View on GitHub
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8">
+    <!-- Search Bar -->
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="relative flex-1 max-w-md">
+        <svg class="w-4 h-4 text-[#8b949e] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input id="searchInput" type="text" placeholder="Filter tools..."
+               class="github-input w-full pl-9 pr-4 py-2 rounded-md text-sm" />
+      </div>
+      <div id="toolCount" class="text-xs text-[#8b949e]"></div>
+    </div>
+
+    <!-- Tools Grid -->
+    <div id="toolsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-12 border border-dashed border-[#30363d] rounded-lg">
+      <p class="text-[#8b949e] text-sm">No tools matched your search.</p>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-[#30363d] py-6 text-center text-xs text-[#8b949e]">
+    Hosted with GitHub Pages &middot; <a href="https://github.com/netguycode" class="text-[#58a6ff] hover:underline">netguycode</a>
+  </footer>
+
+  <script>
+    // Add new tools to this array to automatically display them on the page
+    const tools = [
+      {
+        name: "GitHub Mass Repository Deleter",
+        filename: "github_mass_repository_deleter.html",
+        url: "https://netguycode.github.io/tools/github_mass_repository_deleter.html",
+        category: "Repository Management",
+        description: "Select and delete multiple GitHub repositories in bulk directly from your browser."
+      }
+    ];
+
+    const grid = document.getElementById("toolsGrid");
+    const emptyState = document.getElementById("emptyState");
+    const toolCount = document.getElementById("toolCount");
+    const searchInput = document.getElementById("searchInput");
+
+    function renderTools(filter = "") {
+      const query = filter.toLowerCase().trim();
+      const filtered = tools.filter(tool =>
+        tool.name.toLowerCase().includes(query) ||
+        tool.description.toLowerCase().includes(query) ||
+        tool.category.toLowerCase().includes(query) ||
+        tool.filename.toLowerCase().includes(query)
+      );
+
+      grid.innerHTML = "";
+      toolCount.textContent = `${filtered.length} ${filtered.length === 1 ? "tool" : "tools"} available`;
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+
+      filtered.forEach(tool => {
+        const card = document.createElement("div");
+        card.className = "github-card rounded-lg p-5 flex flex-col justify-between gap-4";
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h2 class="text-base font-semibold text-[#58a6ff]">
+                <a href="${tool.url}" class="hover:underline">${tool.name}</a>
+              </h2>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#1f6feb]/15 text-[#58a6ff] border border-[#1f6feb]/30 whitespace-nowrap">
+                ${tool.category}
+              </span>
+            </div>
+            <p class="text-sm text-[#8b949e] leading-relaxed mb-3">${tool.description}</p>
+            <code class="text-xs text-[#7d8590] bg-[#0d1117] px-2 py-1 rounded border border-[#30363d]">${tool.filename}</code>
+          </div>
+          <div class="pt-3 border-t border-[#21262d] flex items-center justify-end">
+            <a href="${tool.url}" class="btn-primary text-xs font-medium px-3.5 py-1.5 rounded-md inline-flex items-center gap-1.5 transition-colors">
+              Launch Tool
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    searchInput.addEventListener("input", (e) => renderTools(e.target.value));
+    renderTools();
+  </script>
+</body>
+</html>
