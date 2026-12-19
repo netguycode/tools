@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Repo Cleaner — Mass Repository Deleter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            gh: {
+              bg: '#0d1117',
+              canvas: '#161b22',
+              subtle: '#21262d',
+              border: '#30363d',
+              borderMuted: '#21262d',
+              text: '#e6edf3',
+              muted: '#8b949e',
+              accent: '#58a6ff',
+              accentHover: '#79c0ff',
+              danger: '#da3633',
+              dangerHover: '#b62324',
+              dangerText: '#f85149',
+              success: '#238636',
+              successText: '#3fb950',
+              warning: '#d29922',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0d1117;
+      color: #e6edf3;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #30363d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #484f58;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="border-b border-gh-border bg-gh-canvas/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gh-danger/15 border border-gh-danger/40 flex items-center justify-center text-gh-dangerText shrink-0">
+          <!-- Trash/GitHub Icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold leading-tight tracking-tight">GitHub Repo Cleaner</h1>
+          <p class="text-xs text-gh-muted hidden sm:block">Bulk manage &amp; delete owned repositories safely</p>
+        </div>
+      </div>
+
+      <!-- Authenticated User Badge (Hidden until connected) -->
+      <div id="userBadge" class="hidden flex items-center gap-3">
+        <div class="flex items-center gap-2.5 bg-gh-bg border border-gh-border rounded-full pl-1 pr-3 py-1">
+          <img id="userAvatar" src="" alt="User Avatar" class="w-6 h-6 rounded-full border border-gh-border" />
+          <span id="userLogin" class="text-xs sm:text-sm font-medium text-gh-text"></span>
+        </div>
+        <button id="disconnectBtn" type="button" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg border border-gh-border bg-gh-subtle hover:bg-gh-border/70 text-gh-text transition-colors cursor-pointer">
+          Clear Token &amp; Disconnect
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-28">
+
+    <!-- Security Notice Banner -->
+    <div class="mb-6 rounded-xl border border-gh-warning/40 bg-gh-warning/10 p-4 flex items-start gap-3">
+      <svg class="w-5 h-5 text-gh-warning shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.249-8.25-3.286zm0 13.036h.008v.008H12v-.008z" />
+      </svg>
+      <div class="text-sm leading-relaxed text-gh-text/90">
+        <strong class="font-semibold text-amber-300">Client-Side Security Notice:</strong>
+        Your Personal Access Token (PAT) is stored <strong>only in browser memory</strong> and is cleared the moment you refresh or disconnect. Requests go directly from your browser to <code class="font-mono text-xs bg-gh-bg/70 px-1.5 py-0.5 rounded border border-gh-border">api.github.com</code>. Required scopes:
+        <code class="font-mono text-xs bg-gh-bg/70 px-1.5 py-0.5 rounded border border-gh-border">delete_repo</code>
+        (plus <code class="font-mono text-xs bg-gh-bg/70 px-1.5 py-0.5 rounded border border-gh-border">repo</code> to list and delete private repositories).
+      </div>
+    </div>
+
+    <!-- Global Error Banner -->
+    <div id="errorBanner" class="hidden mb-6 rounded-xl border border-gh-danger/50 bg-gh-danger/15 p-4 flex items-start justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-gh-dangerText shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <div>
+          <h3 id="errorTitle" class="text-sm font-semibold text-gh-dangerText">Error</h3>
+          <p id="errorMessage" class="text-sm text-gh-text/90 mt-0.5"></p>
+        </div>
+      </div>
+      <button id="dismissErrorBtn" type="button" class="text-gh-muted hover:text-gh-text p-1 rounded cursor-pointer" aria-label="Dismiss error">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Token Input Section -->
+    <section id="authSection" class="rounded-xl border border-gh-border bg-gh-canvas p-5 sm:p-8 max-w-2xl mx-auto">
+      <div class="mb-5">
+        <h2 class="text-xl font-semibold text-gh-text">Connect to GitHub</h2>
+        <p class="text-sm text-gh-muted mt-1">
+          Enter a Classic Personal Access Token (<code class="font-mono text-xs text-gh-text/80">ghp_...</code>) or Fine-Grained Token with repository administration/deletion permissions.
+        </p>
+      </div>
+
+      <form id="tokenForm" class="space-y-4">
+        <div>
+          <label for="tokenInput" class="block text-sm font-medium text-gh-text mb-1.5">GitHub Personal Access Token</label>
+          <div class="relative flex items-center">
+            <input
+              id="tokenInput"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              class="w-full rounded-lg border border-gh-border bg-gh-bg pl-3.5 pr-11 py-2.5 text-sm font-mono text-gh-text placeholder:text-gh-muted/60 focus:outline-none focus:ring-2 focus:ring-gh-accent focus:border-gh-accent transition-all"
+              required
+            />
+            <button
+              id="toggleTokenBtn"
+              type="button"
+              class="absolute right-2.5 p-1.5 text-gh-muted hover:text-gh-text rounded-md transition-colors cursor-pointer"
+              title="Toggle token visibility"
+              aria-label="Toggle token visibility"
+            >
+              <!-- Eye icon -->
+              <svg id="eyeOpenIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <!-- Eye-slash icon -->
+              <svg id="eyeSlashIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <a
+            href="https://github.com/settings/tokens/new?scopes=repo,delete_repo&description=GitHub+Repo+Cleaner"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-xs text-gh-accent hover:text-gh-accentHover hover:underline inline-flex items-center gap-1"
+          >
+            Generate a new token with <code class="font-mono">repo, delete_repo</code>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+          </a>
+          <button
+            id="fetchBtn"
+            type="submit"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-gh-success hover:bg-green-700 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <svg id="fetchSpinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="fetchBtnText">Fetch Repositories</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="fetchProgressText" class="hidden mt-4 text-xs text-gh-muted font-mono"></div>
+    </section>
+
+    <!-- Repository Management View (Hidden until fetched) -->
+    <section id="repoSection" class="hidden space-y-5">
+
+      <!-- Stats & Controls Card -->
+      <div class="rounded-xl border border-gh-border bg-gh-canvas p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <!-- Search Bar -->
+          <div class="relative flex-1 max-w-md">
+            <svg class="w-4 h-4 text-gh-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search repositories by name or description..."
+              class="w-full rounded-lg border border-gh-border bg-gh-bg pl-9 pr-3 py-2 text-sm text-gh-text placeholder:text-gh-muted/70 focus:outline-none focus:ring-2 focus:ring-gh-accent"
+            />
+          </div>
+
+          <!-- Sort Dropdown & Refresh -->
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <label for="sortSelect" class="text-xs text-gh-muted font-medium">Sort:</label>
+            <select
+              id="sortSelect"
+              class="rounded-lg border border-gh-border bg-gh-bg px-3 py-2 text-sm text-gh-text focus:outline-none focus:ring-2 focus:ring-gh-accent cursor-pointer"
+            >
+              <option value="updated">Recently Updated</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="stars">Most Stars</option>
+            </select>
+            <button
+              id="refreshReposBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gh-border bg-gh-subtle hover:bg-gh-border/70 text-sm text-gh-text transition-colors cursor-pointer"
+              title="Re-fetch repositories"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span class="hidden sm:inline">Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-gh-borderMuted">
+          <div id="filterPills" class="flex flex-wrap items-center gap-2 pt-2">
+            <button data-filter="all" type="button" class="filter-pill px-3 py-1 rounded-full text-xs font-medium border border-gh-accent bg-gh-accent/15 text-gh-accent transition-colors cursor-pointer">
+              All <span class="ml-1 opacity-80" data-count="all">0</span>
+            </button>
+            <button data-filter="public" type="button" class="filter-pill px-3 py-1 rounded-full text-xs font-medium border border-gh-border bg-gh-bg text-gh-muted hover:text-gh-text transition-colors cursor-pointer">
+              Public <span class="ml-1 opacity-80" data-count="public">0</span>
+            </button>
+            <button data-filter="private" type="button" class="filter-pill px-3 py-1 rounded-full text-xs font-medium border border-gh-border bg-gh-bg text-gh-muted hover:text-gh-text transition-colors cursor-pointer">
+              Private <span class="ml-1 opacity-80" data-count="private">0</span>
+            </button>
+            <button data-filter="fork" type="button" class="filter-pill px-3 py-1 rounded-full text-xs font-medium border border-gh-border bg-gh-bg text-gh-muted hover:text-gh-text transition-colors cursor-pointer">
+              Forks <span class="ml-1 opacity-80" data-count="fork">0</span>
+            </button>
+            <button data-filter="archived" type="button" class="filter-pill px-3 py-1 rounded-full text-xs font-medium border border-gh-border bg-gh-bg text-gh-muted hover:text-gh-text transition-colors cursor-pointer">
+              Archived <span class="ml-1 opacity-80" data-count="archived">0</span>
+            </button>
+          </div>
+
+          <!-- Selection Helpers -->
+          <div class="flex items-center gap-3 pt-2 text-xs">
+            <button id="selectVisibleBtn" type="button" class="text-gh-accent hover:text-gh-accentHover font-medium cursor-pointer">Select All (visible)</button>
+            <span class="text-gh-border">|</span>
+            <button id="deselectAllBtn" type="button" class="text-gh-muted hover:text-gh-text font-medium cursor-pointer">Deselect All</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Deletion Log Panel (Shown during/after a deletion run) -->
+      <div id="statusLogPanel" class="hidden rounded-xl border border-gh-border bg-gh-canvas overflow-hidden">
+        <div class="px-4 py-3 border-b border-gh-border flex items-center justify-between gap-4 bg-gh-subtle/50">
+          <div class="flex items-center gap-2.5">
+            <h3 class="text-sm font-semibold text-gh-text">Deletion Progress</h3>
+            <span id="progressSummary" class="text-xs font-mono text-gh-muted">0 / 0</span>
+          </div>
+          <button id="closeLogBtn" type="button" class="text-xs text-gh-muted hover:text-gh-text cursor-pointer hidden">Dismiss</button>
+        </div>
+        <div class="h-2 w-full bg-gh-bg">
+          <div id="progressBar" class="h-full bg-gh-danger transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <ul id="statusLogList" class="max-h-56 overflow-y-auto divide-y divide-gh-borderMuted font-mono text-xs p-2 space-y-1"></ul>
+      </div>
+
+      <!-- Repository List Table -->
+      <div class="rounded-xl border border-gh-border bg-gh-canvas overflow-hidden">
+        <div class="px-4 py-3 border-b border-gh-border bg-gh-subtle/40 flex items-center justify-between text-xs text-gh-muted">
+          <div class="flex items-center gap-3">
+            <input id="masterCheckbox" type="checkbox" class="w-4 h-4 rounded border-gh-border bg-gh-bg accent-gh-danger cursor-pointer" title="Toggle all visible repositories" />
+            <span id="visibleCountLabel">Showing 0 repositories</span>
+          </div>
+          <span id="selectedCountTop" class="font-medium text-gh-text">0 selected</span>
+        </div>
+
+        <div id="repoList" class="divide-y divide-gh-border">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <div id="emptyState" class="hidden py-14 px-4 text-center">
+          <svg class="w-10 h-10 text-gh-muted mx-auto mb-3 opacity-60" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+          </svg>
+          <p class="text-sm font-medium text-gh-text">No repositories match your current filters</p>
+          <p class="text-xs text-gh-muted mt-1">Try adjusting your search query or switching filter pills.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Action Bar (Shown when >= 1 repo is selected) -->
+  <div id="stickyActionBar" class="hidden fixed bottom-0 inset-x-0 z-30 border-t border-gh-border bg-gh-canvas/95 backdrop-blur shadow-2xl">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gh-danger/20 border border-gh-danger/50 text-gh-dangerText text-xs font-bold" id="stickyCountBadge">0</span>
+        <span class="text-sm text-gh-text font-medium">
+          <span id="stickyCountText">0 repositories</span> selected for permanent deletion
+        </span>
+      </div>
+      <div class="flex items-center gap-2.5 w-full sm:w-auto">
+        <button id="stickyClearBtn" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-lg border border-gh-border bg-gh-subtle hover:bg-gh-border/70 text-sm font-medium text-gh-text transition-colors cursor-pointer">
+          Cancel
+        </button>
+        <button id="openDeleteModalBtn" type="button" class="flex-1 sm:flex-none px-5 py-2 rounded-lg bg-gh-danger hover:bg-gh-dangerHover text-white text-sm font-semibold transition-colors cursor-pointer shadow-lg shadow-gh-danger/20">
+          Delete Selected (<span id="deleteBtnCount">0</span>)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-gh-danger/50 bg-gh-canvas shadow-2xl overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+      <div class="px-5 py-4 border-b border-gh-border bg-gh-danger/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5 text-gh-dangerText" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+          <h3 class="text-base font-semibold text-gh-dangerText">Confirm Permanent Deletion</h3>
+        </div>
+        <button id="closeModalBtn" type="button" class="text-gh-muted hover:text-gh-text p-1 rounded cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-gh-text/90 leading-relaxed">
+          This action is <strong>irreversible</strong>. The following <strong id="modalRepoCount" class="text-gh-dangerText">0</strong> repositories (along with their issues, pull requests, wiki, and commit history) will be permanently deleted:
+        </p>
+
+        <div class="max-h-48 overflow-y-auto rounded-lg border border-gh-border bg-gh-bg p-3">
+          <ul id="modalRepoList" class="space-y-1.5 font-mono text-xs text-gh-text"></ul>
+        </div>
+
+        <div>
+          <label for="confirmPhraseInput" class="block text-sm text-gh-muted mb-1.5">
+            Type <code class="font-mono font-bold text-gh-text bg-gh-bg px-1.5 py-0.5 rounded border border-gh-border">DELETE</code> to unlock deletion:
+          </label>
+          <input
+            id="confirmPhraseInput"
+            type="text"
+            autocomplete="off"
+            placeholder="DELETE"
+            class="w-full rounded-lg border border-gh-border bg-gh-bg px-3.5 py-2 text-sm font-mono text-gh-text focus:outline-none focus:ring-2 focus:ring-gh-danger focus:border-gh-danger"
+          />
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-gh-border bg-gh-subtle/40 flex items-center justify-end gap-2.5">
+        <button id="cancelModalBtn" type="button" class="px-4 py-2 rounded-lg border border-gh-border bg-gh-subtle hover:bg-gh-border/70 text-sm font-medium text-gh-text transition-colors cursor-pointer">
+          Cancel
+        </button>
+        <button
+          id="confirmDeleteBtn"
+          type="button"
+          disabled
+          class="px-4 py-2 rounded-lg bg-gh-danger hover:bg-gh-dangerHover text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Permanently Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // In-memory application state (never persisted to localStorage/sessionStorage)
+    const state = {
+      token: '',
+      user: null,
+      repos: [],
+      selectedIds: new Set(),
+      filter: 'all',
+      search: '',
+      sort: 'updated',
+      isDeleting: false,
+    };
+
+    // Language badge colors (subset of GitHub Linguist colors)
+    const LANG_COLORS = {
+      JavaScript: '#f1e05a',
+      TypeScript: '#3178c6',
+      Python: '#3572A5',
+      HTML: '#e34c26',
+      CSS: '#563d7c',
+      Java: '#b07219',
+      'C++': '#f34b7d',
+      C: '#555555',
+      'C#': '#178600',
+      Go: '#00ADD8',
+      Rust: '#dea584',
+      Ruby: '#701516',
+      PHP: '#4F5D95',
+      Swift: '#F05138',
+      Kotlin: '#A97BFF',
+      Shell: '#89e051',
+      Vue: '#41b883',
+      Dart: '#00B4AB',
+    };
+
+    // DOM References
+    const els = {
+      authSection: document.getElementById('authSection'),
+      repoSection: document.getElementById('repoSection'),
+      tokenForm: document.getElementById('tokenForm'),
+      tokenInput: document.getElementById('tokenInput'),
+      toggleTokenBtn: document.getElementById('toggleTokenBtn'),
+      eyeOpenIcon: document.getElementById('eyeOpenIcon'),
+      eyeSlashIcon: document.getElementById('eyeSlashIcon'),
+      fetchBtn: document.getElementById('fetchBtn'),
+      fetchSpinner: document.getElementById('fetchSpinner'),
+      fetchBtnText: document.getElementById('fetchBtnText'),
+      fetchProgressText: document.getElementById('fetchProgressText'),
+      userBadge: document.getElementById('userBadge'),
+      userAvatar: document.getElementById('userAvatar'),
+      userLogin: document.getElementById('userLogin'),
+      disconnectBtn: document.getElementById('disconnectBtn'),
+      errorBanner: document.getElementById('errorBanner'),
+      errorTitle: document.getElementById('errorTitle'),
+      errorMessage: document.getElementById('errorMessage'),
+      dismissErrorBtn: document.getElementById('dismissErrorBtn'),
+      searchInput: document.getElementById('searchInput'),
+      sortSelect: document.getElementById('sortSelect'),
+      refreshReposBtn: document.getElementById('refreshReposBtn'),
+      filterPills: document.querySelectorAll('.filter-pill'),
+      selectVisibleBtn: document.getElementById('selectVisibleBtn'),
+      deselectAllBtn: document.getElementById('deselectAllBtn'),
+      masterCheckbox: document.getElementById('masterCheckbox'),
+      visibleCountLabel: document.getElementById('visibleCountLabel'),
+      selectedCountTop: document.getElementById('selectedCountTop'),
+      repoList: document.getElementById('repoList'),
+      emptyState: document.getElementById('emptyState'),
+      stickyActionBar: document.getElementById('stickyActionBar'),
+      stickyCountBadge: document.getElementById('stickyCountBadge'),
+      stickyCountText: document.getElementById('stickyCountText'),
+      deleteBtnCount: document.getElementById('deleteBtnCount'),
+      stickyClearBtn: document.getElementById('stickyClearBtn'),
+      openDeleteModalBtn: document.getElementById('openDeleteModalBtn'),
+      deleteModal: document.getElementById('deleteModal'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      cancelModalBtn: document.getElementById('cancelModalBtn'),
+      modalRepoCount: document.getElementById('modalRepoCount'),
+      modalRepoList: document.getElementById('modalRepoList'),
+      confirmPhraseInput: document.getElementById('confirmPhraseInput'),
+      confirmDeleteBtn: document.getElementById('confirmDeleteBtn'),
+      statusLogPanel: document.getElementById('statusLogPanel'),
+      progressSummary: document.getElementById('progressSummary'),
+      progressBar: document.getElementById('progressBar'),
+      statusLogList: document.getElementById('statusLogList'),
+      closeLogBtn: document.getElementById('closeLogBtn'),
+    };
+
+    // Helper: Escape HTML to prevent XSS from repo names/descriptions
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Helper: Format relative or readable date
+    function formatDate(isoStr) {
+      const date = new Date(isoStr);
+      const diffMs = Date.now() - date.getTime();
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      if (diffDays === 0) return 'Today';
+      if (diffDays === 1) return 'Yesterday';
+      if (diffDays < 30) return `${diffDays}d ago`;
+      return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    // Helper: Show/Hide error banner
+    function showError(title, message) {
+      els.errorTitle.textContent = title;
+      els.errorMessage.textContent = message;
+      els.errorBanner.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function hideError() {
+      els.errorBanner.classList.add('hidden');
+    }
+
+    // Helper: Parse GitHub Link header for next page URL
+    function getNextPageUrl(linkHeader) {
+      if (!linkHeader) return null;
+      const parts = linkHeader.split(',');
+      for (const part of parts) {
+        const match = part.match(/<([^>]+)>;\s*rel="next"/);
+        if (match) return match[1];
+      }
+      return null;
+    }
+
+    // Helper: Common GitHub API headers
+    function githubHeaders(token) {
+      return {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      };
+    }
+
+    // Fetch authenticated user and all owned repositories with pagination
+    async function fetchUserAndRepos(token) {
+      hideError();
+      els.fetchBtn.disabled = true;
+      els.fetchSpinner.classList.remove('hidden');
+      els.fetchBtnText.textContent = 'Connecting...';
+      els.fetchProgressText.classList.remove('hidden');
+      els.fetchProgressText.textContent = 'Verifying token with GitHub API...';
+
+      try {
+        // 1. Fetch user profile
+        const userRes = await fetch('https://api.github.com/user', {
+          headers: githubHeaders(token),
+        });
+
+        if (!userRes.ok) {
+          if (userRes.status === 401) {
+            throw new Error('Invalid or expired Personal Access Token (401 Unauthorized).');
+          }
+          if (userRes.status === 403) {
+            const remaining = userRes.headers.get('X-RateLimit-Remaining');
+            if (remaining === '0') {
+              throw new Error('GitHub API rate limit exceeded. Please wait before trying again.');
+            }
+            throw new Error('Access forbidden (403). Check your token permissions.');
+          }
+          throw new Error(`Failed to authenticate (HTTP ${userRes.status}).`);
+        }
+
+        const user = await userRes.json();
+
+        // 2. Paginate through all owned repositories
+        let nextUrl = 'https://api.github.com/user/repos?per_page=100&affiliation=owner&sort=updated';
+        const allRepos = [];
+        let page = 1;
+
+        while (nextUrl) {
+          els.fetchProgressText.textContent = `Fetching repositories (page ${page}, ${allRepos.length} loaded)...`;
+          const repoRes = await fetch(nextUrl, {
+            headers: githubHeaders(token),
+          });
+
+          if (!repoRes.ok) {
+            throw new Error(`Failed to fetch repositories on page ${page} (HTTP ${repoRes.status}).`);
+          }
+
+          const batch = await repoRes.json();
+          allRepos.push(...batch);
+          nextUrl = getNextPageUrl(repoRes.headers.get('Link'));
+          page++;
+        }
+
+        // Update state
+        state.token = token;
+        state.user = user;
+        state.repos = allRepos;
+        state.selectedIds.clear();
+
+        // Update UI
+        els.userAvatar.src = user.avatar_url;
+        els.userLogin.textContent = user.login;
+        els.userBadge.classList.remove('hidden');
+        els.authSection.classList.add('hidden');
+        els.repoSection.classList.remove('hidden');
+
+        updateFilterCounts();
+        renderRepos();
+        updateSelectionUI();
+      } catch (err) {
+        showError('Connection Failed', err.message || 'Network error occurred while contacting GitHub.');
+      } finally {
+        els.fetchBtn.disabled = false;
+        els.fetchSpinner.classList.add('hidden');
+        els.fetchBtnText.textContent = 'Fetch Repositories';
+        els.fetchProgressText.classList.add('hidden');
+      }
+    }
+
+    // Update counts on filter pills
+    function updateFilterCounts() {
+      const counts = {
+        all: state.repos.length,
+        public: state.repos.filter(r => !r.private).length,
+        private: state.repos.filter(r => r.private).length,
+        fork: state.repos.filter(r => r.fork).length,
+        archived: state.repos.filter(r => r.archived).length,
+      };
+      Object.entries(counts).forEach(([key, val]) => {
+        const el = document.querySelector(`[data-count="${key}"]`);
+        if (el) el.textContent = val;
+      });
+    }
+
+    // Return filtered & sorted repositories
+    function getVisibleRepos() {
+      const q = state.search.trim().toLowerCase();
+      let list = state.repos.filter(repo => {
+        if (state.filter === 'public' && repo.private) return false;
+        if (state.filter === 'private' && !repo.private) return false;
+        if (state.filter === 'fork' && !repo.fork) return false;
+        if (state.filter === 'archived' && !repo.archived) return false;
+
+        if (q) {
+          const nameMatch = repo.name.toLowerCase().includes(q);
+          const descMatch = (repo.description || '').toLowerCase().includes(q);
+          if (!nameMatch && !descMatch) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (state.sort === 'name') {
+          return a.name.localeCompare(b.name);
+        }
+        if (state.sort === 'stars') {
+          return b.stargazers_count - a.stargazers_count;
+        }
+        return new Date(b.updated_at) - new Date(a.updated_at);
+      });
+
+      return list;
+    }
+
+    // Render repository rows
+    function renderRepos() {
+      const visible = getVisibleRepos();
+      els.visibleCountLabel.textContent = `Showing ${visible.length} of ${state.repos.length} repositories`;
+
+      if (visible.length === 0) {
+        els.repoList.innerHTML = '';
+        els.emptyState.classList.remove('hidden');
+        els.masterCheckbox.checked = false;
+        els.masterCheckbox.indeterminate = false;
+        return;
+      }
+
+      els.emptyState.classList.add('hidden');
+
+      els.repoList.innerHTML = visible.map(repo => {
+        const isChecked = state.selectedIds.has(repo.id);
+        const langColor = LANG_COLORS[repo.language] || '#8b949e';
+        return `
+          <label class="flex items-start sm:items-center gap-3.5 px-4 py-3.5 hover:bg-gh-subtle/50 transition-colors cursor-pointer ${isChecked ? 'bg-gh-danger/5' : ''}">
+            <input
+              type="checkbox"
+              data-repo-id="${repo.id}"
+              ${isChecked ? 'checked' : ''}
+              class="repo-checkbox mt-1 sm:mt-0 w-4 h-4 rounded border-gh-border bg-gh-bg accent-gh-danger shrink-0 cursor-pointer"
+            />
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <a
+                  href="${escapeHtml(repo.html_url)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onclick="event.stopPropagation()"
+                  class="text-sm font-semibold text-gh-accent hover:underline truncate"
+                >${escapeHtml(repo.name)}</a>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${repo.private ? 'border-gh-warning/40 text-amber-300 bg-gh-warning/10' : 'border-gh-border text-gh-muted'}">
+                  ${repo.private ? 'Private' : 'Public'}
+                </span>
+                ${repo.fork ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full border border-gh-border text-gh-muted bg-gh-bg">Fork</span>` : ''}
+                ${repo.archived ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full border border-gh-warning/30 text-gh-warning bg-gh-warning/10">Archived</span>` : ''}
+              </div>
+              ${repo.description ? `<p class="text-xs text-gh-muted mt-1 line-clamp-1">${escapeHtml(repo.description)}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-gh-muted">
+                ${repo.language ? `
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${langColor};"></span>
+                    ${escapeHtml(repo.language)}
+                  </span>
+                ` : ''}
+                <span class="inline-flex items-center gap-1" title="Stars">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z" />
+                  </svg>
+                  ${repo.stargazers_count}
+                </span>
+                <span>Updated ${formatDate(repo.updated_at)}</span>
+              </div>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      // Attach checkbox listeners
+      document.querySelectorAll('.repo-checkbox').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const id = Number(e.target.dataset.repoId);
+          if (e.target.checked) {
+            state.selectedIds.add(id);
+          } else {
+            state.selectedIds.delete(id);
+          }
+          updateSelectionUI();
+          e.target.closest('label').classList.toggle('bg-gh-danger/5', e.target.checked);
+        });
+      });
+
+      syncMasterCheckbox(visible);
+    }
+
+    // Keep master checkbox in sync with visible selections
+    function syncMasterCheckbox(visible) {
+      if (visible.length === 0) {
+        els.masterCheckbox.checked = false;
+        els.masterCheckbox.indeterminate = false;
+        return;
+      }
+      const checkedCount = visible.filter(r => state.selectedIds.has(r.id)).length;
+      els.masterCheckbox.checked = checkedCount === visible.length;
+      els.masterCheckbox.indeterminate = checkedCount > 0 && checkedCount < visible.length;
+    }
+
+    // Update live counters and sticky bar visibility
+    function updateSelectionUI() {
+      const count = state.selectedIds.size;
+      els.selectedCountTop.textContent = `${count} selected`;
+      els.stickyCountBadge.textContent = count;
+      els.stickyCountText.textContent = `${count} ${count === 1 ? 'repository' : 'repositories'}`;
+      els.deleteBtnCount.textContent = count;
+
+      if (count > 0 && !state.isDeleting) {
+        els.stickyActionBar.classList.remove('hidden');
+      } else {
+        els.stickyActionBar.classList.add('hidden');
+      }
+
+      syncMasterCheckbox(getVisibleRepos());
+    }
+
+    // Open Confirmation Modal
+    function openDeleteModal() {
+      const targets = state.repos.filter(r => state.selectedIds.has(r.id));
+      if (targets.length === 0) return;
+
+      els.modalRepoCount.textContent = targets.length;
+      els.modalRepoList.innerHTML = targets
+        .map(r => `<li class="flex items-center gap-2"><span class="text-gh-dangerText">•</span> <span>${escapeHtml(r.full_name)}</span></li>`)
+        .join('');
+
+      els.confirmPhraseInput.value = '';
+      els.confirmDeleteBtn.disabled = true;
+      els.deleteModal.classList.remove('hidden');
+      setTimeout(() => els.confirmPhraseInput.focus(), 50);
+    }
+
+    function closeDeleteModal() {
+      els.deleteModal.classList.add('hidden');
+    }
+
+    // Execute Sequential Mass Deletion
+    async function executeMassDelete() {
+      const targets = state.repos.filter(r => state.selectedIds.has(r.id));
+      if (targets.length === 0) return;
+
+      closeDeleteModal();
+      state.isDeleting = true;
+      updateSelectionUI();
+      hideError();
+
+      els.statusLogPanel.classList.remove('hidden');
+      els.closeLogBtn.classList.add('hidden');
+      els.statusLogList.innerHTML = '';
+      els.progressBar.style.width = '0%';
+      els.progressSummary.textContent = `0 / ${targets.length}`;
+      els.statusLogPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      let completed = 0;
+      let successCount = 0;
+      let failCount = 0;
+
+      for (const repo of targets) {
+        const logItem = document.createElement('li');
+        logItem.className = 'px-2.5 py-1.5 rounded bg-gh-bg/60 flex items-center justify-between gap-3';
+        logItem.innerHTML = `<span class="text-gh-muted">Deleting ${escapeHtml(repo.full_name)}...</span><span class="text-gh-muted">pending</span>`;
+        els.statusLogList.prepend(logItem);
+
+        try {
+          const res = await fetch(`https://api.github.com/repos/${repo.owner.login}/${repo.name}`, {
+            method: 'DELETE',
+            headers: githubHeaders(state.token),
+          });
+
+          if (res.status === 204) {
+            successCount++;
+            state.repos = state.repos.filter(r => r.id !== repo.id);
+            state.selectedIds.delete(repo.id);
+            logItem.innerHTML = `<span class="text-gh-successText">✓ ${escapeHtml(repo.full_name)}</span><span class="text-gh-successText">204 Deleted</span>`;
+          } else {
+            failCount++;
+            let reason = `HTTP ${res.status}`;
+            if (res.status === 403) reason = '403 Forbidden (missing delete_repo scope?)';
+            else if (res.status === 404) reason = '404 Not Found';
+            logItem.innerHTML = `<span class="text-gh-dangerText">✗ ${escapeHtml(repo.full_name)}</span><span class="text-gh-dangerText">${escapeHtml(reason)}</span>`;
+          }
+        } catch (err) {
+          failCount++;
+          logItem.innerHTML = `<span class="text-gh-dangerText">✗ ${escapeHtml(repo.full_name)}</span><span class="text-gh-dangerText">Network error</span>`;
+        }
+
+        completed++;
+        const pct = Math.round((completed / targets.length) * 100);
+        els.progressBar.style.width = `${pct}%`;
+        els.progressSummary.textContent = `${completed} / ${targets.length} (${successCount} deleted, ${failCount} failed)`;
+      }
+
+      state.isDeleting = false;
+      els.closeLogBtn.classList.remove('hidden');
+      updateFilterCounts();
+      renderRepos();
+      updateSelectionUI();
+    }
+
+    // Disconnect and wipe token from memory
+    function disconnect() {
+      state.token = '';
+      state.user = null;
+      state.repos = [];
+      state.selectedIds.clear();
+      els.tokenInput.value = '';
+      els.searchInput.value = '';
+      state.search = '';
+      state.filter = 'all';
+
+      els.userBadge.classList.add('hidden');
+      els.repoSection.classList.add('hidden');
+      els.stickyActionBar.classList.add('hidden');
+      els.statusLogPanel.classList.add('hidden');
+      els.authSection.classList.remove('hidden');
+      hideError();
+    }
+
+    // Event Listeners
+    els.toggleTokenBtn.addEventListener('click', () => {
+      const isPassword = els.tokenInput.type === 'password';
+      els.tokenInput.type = isPassword ? 'text' : 'password';
+      els.eyeOpenIcon.classList.toggle('hidden', isPassword);
+      els.eyeSlashIcon.classList.toggle('hidden', !isPassword);
+    });
+
+    els.tokenForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const token = els.tokenInput.value.trim();
+      if (!token) return;
+      fetchUserAndRepos(token);
+    });
+
+    els.disconnectBtn.addEventListener('click', disconnect);
+    els.dismissErrorBtn.addEventListener('click', hideError);
+
+    els.refreshReposBtn.addEventListener('click', () => {
+      if (state.token) fetchUserAndRepos(state.token);
+    });
+
+    els.searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderRepos();
+    });
+
+    els.sortSelect.addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      renderRepos();
+    });
+
+    els.filterPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        state.filter = pill.dataset.filter;
+        els.filterPills.forEach(p => {
+          const active = p.dataset.filter === state.filter;
+          p.className = active
+            ? 'filter-pill px-3 py-1 rounded-full text-xs font-medium border border-gh-accent bg-gh-accent/15 text-gh-accent transition-colors cursor-pointer'
+            : 'filter-pill px-3 py-1 rounded-full text-xs font-medium border border-gh-border bg-gh-bg text-gh-muted hover:text-gh-text transition-colors cursor-pointer';
+        });
+        renderRepos();
+      });
+    });
+
+    els.selectVisibleBtn.addEventListener('click', () => {
+      getVisibleRepos().forEach(r => state.selectedIds.add(r.id));
+      renderRepos();
+      updateSelectionUI();
+    });
+
+    els.deselectAllBtn.addEventListener('click', () => {
+      state.selectedIds.clear();
+      renderRepos();
+      updateSelectionUI();
+    });
+
+    els.stickyClearBtn.addEventListener('click', () => {
+      state.selectedIds.clear();
+      renderRepos();
+      updateSelectionUI();
+    });
+
+    els.masterCheckbox.addEventListener('change', (e) => {
+      const visible = getVisibleRepos();
+      if (e.target.checked) {
+        visible.forEach(r => state.selectedIds.add(r.id));
+      } else {
+        visible.forEach(r => state.selectedIds.delete(r.id));
+      }
+      renderRepos();
+      updateSelectionUI();
+    });
+
+    els.openDeleteModalBtn.addEventListener('click', openDeleteModal);
+    els.closeModalBtn.addEventListener('click', closeDeleteModal);
+    els.cancelModalBtn.addEventListener('click', closeDeleteModal);
+
+    els.confirmPhraseInput.addEventListener('input', (e) => {
+      els.confirmDeleteBtn.disabled = e.target.value.trim() !== 'DELETE';
+    });
+
+    els.confirmDeleteBtn.addEventListener('click', executeMassDelete);
+    els.closeLogBtn.addEventListener('click', () => els.statusLogPanel.classList.add('hidden'));
+  </script>
+</body>
+</html>
